@@ -1,58 +1,76 @@
-rows = [
-    {"region": "    ",  "amount": "1200"},
-    {"region": "West", "amount": "800"},
-    {"region": "North", "amount": ""},
-    {"region": "North", "amount": "500"},
-    {"region": None,    "amount": "300"},
-    {"region": "South", "amount": "abc"},
-]
+import json
+from pathlib import Path
+
+FOLDER = Path(__file__).parent
+
+
+def validate_row(row):
+    """Return (region, amount), or raise ValueError with the reason."""
+    raw = row["amount"]
+    text = "" if raw is None else str(raw).strip()
+    if not text:
+        raise ValueError("amount is missing")
+
+    try:
+        amount = float(text)
+    except ValueError:
+        raise ValueError("amount is not number") from None
+
+    region = (row["region"] or "").strip().capitalize()
+    if not region:
+        raise ValueError("region is missing")
+
+    return region, amount
 
 
 def summarize_sales(rows):
-    total_sales = {}
-    rejected_rows = []
+    totals = {}
+    rejected = []
 
-    for i in rows:
-        reject = {}
-        region = i["region"]
-        amount = i["amount"].strip()
-
-        if not amount:
-            reject["rows"] = i
-            reject["reason"] = "amount is missing"
-            rejected_rows.append(reject)
-            continue
-
+    for row in rows:
         try:
-            amount = float(amount)
+            region, amount = validate_row(row)
+        except ValueError as error:
+            rejected.append({"rows": row, "reason": str(error)})
+            continue
+        totals[region] = totals.get(region, 0) + amount
+
+    return totals, rejected
+
+
+def load_rows(path):
+    try:
+        with open(path, encoding="utf-8") as file:
+            data = json.load(file)
+    except json.JSONDecodeError as error:
+        raise ValueError(f"Invalid JSON in {path}: {error}") from error
+
+    if not isinstance(data, list):
+        raise ValueError(f"Expected a list in {path}")
+    return data
+
+
+def run_tests():
+    def check(amount):
+        return summarize_sales([{"region": "West", "amount": amount}])
+
+    assert check(500) == ({"West": 500.0}, [])
+    assert check("0") == ({"West": 0.0}, [])
+    assert check("")[1][0]["reason"] == "amount is missing"
+    assert check(None)[1][0]["reason"] == "amount is missing"
+    assert check("abc")[1][0]["reason"] == "amount is not number"
+
+    for name in ["broken.json", "not_list.json"]:
+        try:
+            load_rows(FOLDER / name)
+            raise AssertionError(f"{name} should have failed")
         except ValueError:
-            reject["rows"] = i
-            reject["reason"] = "amount is not number"
-            rejected_rows.append(reject)
-            continue
+            pass
 
-        if not region or not region.strip().capitalize():
-            reject["rows"] = i
-            reject["reason"] = "region is missing"
-            rejected_rows.append(reject)
-            continue
+    print("All tests passed")
 
-        cap_region = region.strip().capitalize()
 
-        if cap_region not in total_sales:
-            total_sales[cap_region] = amount
-        else:
-            total_sales[cap_region] += amount
-
-    return total_sales, rejected_rows
-
-# total_sales, rejected_rows = summarize_sales(rows)
-
-totals, rejected = summarize_sales([{"region": "North", "amount": ""}])
-assert rejected[0]["reason"] == "amount is missing"
-
-totals, rejected = summarize_sales([{"region": "North", "amount": "0"}])
-assert totals == {"North": 0}
-assert rejected == []
-
-print("All tests passed")
+if __name__ == "__main__":
+    run_tests()
+    totals, rejected = summarize_sales(load_rows(FOLDER / "data.json"))
+    print(totals)

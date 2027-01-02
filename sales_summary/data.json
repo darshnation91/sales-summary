@@ -1,0 +1,8 @@
+[
+  {"region": "    ", "amount": "1200"},
+  {"region": "West", "amount": "800"},
+  {"region": "North", "amount": ""},
+  {"region": "North", "amount": "500"},
+  {"region": null, "amount": "300"},
+  {"region": "South", "amount": "abc"}
+]
