@@ -3,16 +3,16 @@
 Calculates total sales per region and reports invalid rows instead of silently skipping them.
 
 ## Rules
-- A row is rejected if the amount is empty or not a number, or the region is missing.
+- `amount` can be text (`"1200.50"`) or a number (`500`). Zero and decimals are accepted.
+- A row is rejected if `amount` is empty, `null` or not a number, or if `region` is missing or blank.
 - Extra spaces and capitalisation in region names are cleaned (`" west "` becomes `West`).
-- Zero and decimal amounts are accepted.
 
 ## Example
 
 ```python
 rows = [
     {"region": "west ", "amount": "1200.50"},
-    {"region": "North", "amount": ""},
+    {"region": "North", "amount": None},
 ]
 totals, rejected = summarize_sales(rows)
 ```
@@ -21,19 +21,29 @@ Result:
 
 ```python
 totals   = {"West": 1200.5}
-rejected = [{"rows": {"region": "North", "amount": ""},
+rejected = [{"rows": {"region": "North", "amount": None},
              "reason": "amount is missing"}]
 ```
 
 ## How to run
-Requires Python 3.
+Requires Python 3. No extra packages are needed.
 
 ```bash
 python sales.py
 ```
 
-The tests are in the same file. `All tests passed` means they succeeded.
+This runs the tests, then prints the totals for `data.json`.
+
+## Files
+
+| File | Purpose |
+|---|---|
+| `sales.py` | Validation, totals, JSON loading and tests |
+| `data.json` | Sample data |
+| `broken.json` | Invalid JSON, used by a test |
+| `not_list.json` | Valid JSON that isn't a list, used by a test |
 
 ## Limitations
-- Each row must have `region` and `amount` keys, and `amount` must be text.
-- Negative amounts are accepted.
+- Each row must have `region` and `amount` keys.
+- `region` must be text or `null`.
+- Negative amounts, `nan` and `inf` are accepted.
